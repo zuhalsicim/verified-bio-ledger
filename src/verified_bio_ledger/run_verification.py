@@ -43,7 +43,7 @@ def run_all(out_dir: Path = Path("results")) -> dict[str, object]:
         "grpc_biopython_parquet": grpc_res,
     }
     (out_dir / "verification_summary.json").write_text(
-        json.dumps(summary, indent=2) + "\n", encoding="utf-8"
+        json.dumps(summary, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
     return summary
 
