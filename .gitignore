@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+rust-core/target/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+results/ledger.parquet
+src/verified_bio_ledger/generated/*_pb2*.py

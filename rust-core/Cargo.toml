@@ -1,0 +1,13 @@
+[package]
+name = "verified-bio-core"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Zero-unsafe Rust biological sequence QC and columnar range filter with Kani formal verification proofs"
+
+[lib]
+name = "verified_bio_core"
+path = "src/lib.rs"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }

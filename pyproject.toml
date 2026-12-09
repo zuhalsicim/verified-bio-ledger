@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "verified-bio-ledger"
+version = "0.1.0"
+description = "Kani-verified Rust sequence QC, Z3 SMT partition-pruning proofs, gRPC/Protobuf service with OpenTelemetry and Prometheus, and Biopython/Parquet/DuckDB analytics"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Zuhal Karadavut" }]
+requires-python = ">=3.11"
+dependencies = [
+  "biopython>=1.85",
+  "duckdb>=1.1",
+  "grpcio>=1.68",
+  "grpcio-tools>=1.68",
+  "opentelemetry-api>=1.30",
+  "opentelemetry-sdk>=1.30",
+  "prometheus-client>=0.21",
+  "protobuf>=5.29",
+  "pyarrow>=18.0",
+  "z3-solver>=4.13",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3", "ruff>=0.9"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+exclude = ["src/verified_bio_ledger/generated/*_pb2*.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

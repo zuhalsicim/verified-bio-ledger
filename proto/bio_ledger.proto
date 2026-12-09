@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package bioledger.v1;
+
+message SequenceRecord {
+  string record_id = 1;
+  string sequence = 2;
+  uint32 gc_bps = 3;
+  uint32 length_nt = 4;
+  uint32 min_phred = 5;
+  bool passed_qc = 6;
+}
+
+message IngestFastaRequest {
+  string fasta_payload = 1;
+  uint32 min_gc_bps = 2;
+  uint32 max_gc_bps = 3;
+  uint32 min_length_nt = 4;
+}
+
+message IngestFastaResponse {
+  uint32 accepted_count = 1;
+  uint32 rejected_count = 2;
+  repeated SequenceRecord records = 3;
+}
+
+message QueryRangeRequest {
+  uint32 gc_lo_bps = 1;
+  uint32 gc_hi_bps = 2;
+}
+
+message QueryRangeResponse {
+  uint32 matched_count = 1;
+  uint32 row_groups_pruned = 2;
+  repeated SequenceRecord records = 3;
+}
+
+service BioLedgerService {
+  rpc IngestFasta(IngestFastaRequest) returns (IngestFastaResponse);
+  rpc QueryRange(QueryRangeRequest) returns (QueryRangeResponse);
+}

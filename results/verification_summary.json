@@ -1,0 +1,26 @@
+{
+  "smt_verification": {
+    "partition_pruning_sound": true,
+    "qc_gate_implies_synthesis_safe": true,
+    "integer_gc_bps_bounded": true,
+    "buggy_pruner_refuted": true,
+    "buggy_pruner_counterexample": {
+      "min_v": 0,
+      "max_v": 0,
+      "x": 0,
+      "q_lo": 0,
+      "q_hi": 1
+    }
+  },
+  "grpc_biopython_parquet": {
+    "accepted_count": 6,
+    "rejected_count": 4,
+    "matched_count": 2,
+    "row_groups_pruned": 2,
+    "otel_spans": [
+      "BioLedger.IngestFasta",
+      "BioLedger.QueryRange"
+    ],
+    "prometheus_accepted_total": 6.0
+  }
+}

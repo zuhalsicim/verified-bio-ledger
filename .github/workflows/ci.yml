@@ -1,0 +1,61 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  rust-unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Cargo test and clippy
+        working-directory: rust-core
+        run: |
+          cargo test --verbose
+          cargo clippy --all-targets -- -D warnings
+
+  kani-formal-proofs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: model-checking/kani-github-action@v1
+        with:
+          working-directory: rust-core
+
+  python-z3-grpc-bio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -e ".[dev]"
+      - name: Compile Protobuf and gRPC stubs
+        run: |
+          python -m grpc_tools.protoc \
+            -I proto \
+            --python_out=src/verified_bio_ledger/generated \
+            --grpc_python_out=src/verified_bio_ledger/generated \
+            proto/bio_ledger.proto
+          python -c "
+          from pathlib import Path
+          p = Path('src/verified_bio_ledger/generated/bio_ledger_pb2_grpc.py')
+          txt = p.read_text(encoding='utf-8').replace(
+              'import bio_ledger_pb2 as bio__ledger__pb2',
+              'from verified_bio_ledger.generated import bio_ledger_pb2 as bio__ledger__pb2',
+          )
+          p.write_text(txt, encoding='utf-8')
+          "
+      - name: Lint with ruff
+        run: ruff check src tests
+      - name: Run pytest suite
+        run: pytest -v
+      - name: Run verification CLI
+        run: python -m verified_bio_ledger.run_verification
