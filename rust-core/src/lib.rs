@@ -44,17 +44,30 @@ pub fn phred_window_pass(quals: &[u8], min_q: u8, window: usize) -> bool {
     true
 }
 
+/// Zero-allocation columnar inclusive range filter writing strictly increasing indices with
+/// `lo <= values[i] <= hi` into `out`, returning the number of written indices.
+pub fn filter_assay_ranges_into(values: &[i64], lo: i64, hi: i64, out: &mut [usize]) -> usize {
+    if lo > hi {
+        return 0;
+    }
+    let mut written = 0usize;
+    for (idx, &v) in values.iter().enumerate() {
+        if v >= lo && v <= hi && written < out.len() {
+            out[written] = idx;
+            written += 1;
+        }
+    }
+    written
+}
+
 /// Columnar inclusive range filter returning strictly increasing indices with `lo <= values[i] <= hi`.
 pub fn filter_assay_ranges(values: &[i64], lo: i64, hi: i64) -> Vec<usize> {
     if lo > hi {
         return Vec::new();
     }
-    let mut out = Vec::with_capacity(values.len());
-    for (idx, &v) in values.iter().enumerate() {
-        if v >= lo && v <= hi {
-            out.push(idx);
-        }
-    }
+    let mut out = vec![0usize; values.len()];
+    let written = filter_assay_ranges_into(values, lo, hi, &mut out);
+    out.truncate(written);
     out
 }
 
@@ -136,25 +149,32 @@ mod proofs {
     }
 
     #[kani::proof]
-    #[kani::unwind(6)]
+    #[kani::unwind(7)]
     fn prove_range_filter_sound_and_complete() {
         let len: usize = kani::any();
-        kani::assume(len <= 4);
-        let vals: [i64; 4] = kani::any();
+        kani::assume(len <= 6);
+        let vals: [i64; 6] = kani::any();
         let lo: i64 = kani::any();
         let hi: i64 = kani::any();
         let slice = &vals[..len];
-        let idxs = filter_assay_ranges(slice, lo, hi);
+        let mut out = [0usize; 6];
+        let written = filter_assay_ranges_into(slice, lo, hi, &mut out);
 
         if lo > hi {
-            assert!(idxs.is_empty());
+            assert_eq!(written, 0);
         } else {
-            for w in idxs.windows(2) {
-                assert!(w[0] < w[1]);
+            assert!(written <= len);
+            let mut i = 1usize;
+            while i < written {
+                assert!(out[i - 1] < out[i]);
+                i += 1;
             }
-            for &idx in &idxs {
+            let mut j = 0usize;
+            while j < written {
+                let idx = out[j];
                 assert!(idx < len);
                 assert!(slice[idx] >= lo && slice[idx] <= hi);
+                j += 1;
             }
             let mut expected = 0usize;
             for &v in slice {
@@ -162,7 +182,7 @@ mod proofs {
                     expected += 1;
                 }
             }
-            assert_eq!(idxs.len(), expected);
+            assert_eq!(written, expected);
         }
     }
 
