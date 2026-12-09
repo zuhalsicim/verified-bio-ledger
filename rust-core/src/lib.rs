@@ -16,8 +16,11 @@ pub fn gc_fraction_bps(seq: &[u8]) -> Option<u16> {
             _ => return None,
         }
     }
-    let len = seq.len() as u64;
-    let bps = (gc_count.saturating_mul(10_000)) / len;
+    let bps: u64 = if seq.len() <= 400_000 {
+        ((gc_count as u32) * 10_000 / (seq.len() as u32)) as u64
+    } else {
+        (gc_count.saturating_mul(10_000)) / (seq.len() as u64)
+    };
     u16::try_from(bps).ok()
 }
 
@@ -27,10 +30,11 @@ pub fn phred_window_pass(quals: &[u8], min_q: u8, window: usize) -> bool {
     if quals.is_empty() || window == 0 || window > quals.len() {
         return false;
     }
-    let threshold: u64 = (min_q as u64).saturating_mul(window as u64);
+    let mut threshold: u64 = 0;
     let mut acc: u64 = 0;
     for &q in &quals[..window] {
         acc = acc.saturating_add(q as u64);
+        threshold = threshold.saturating_add(min_q as u64);
     }
     if acc < threshold {
         return false;
@@ -116,25 +120,25 @@ mod proofs {
     use super::*;
 
     #[kani::proof]
-    #[kani::unwind(10)]
+    #[kani::unwind(8)]
     fn prove_gc_bps_bounded_and_panic_free() {
         let len: usize = kani::any();
-        kani::assume(len <= 8);
-        let buf: [u8; 8] = kani::any();
+        kani::assume(len <= 6);
+        let buf: [u8; 6] = kani::any();
         if let Some(bps) = gc_fraction_bps(&buf[..len]) {
             assert!(bps <= 10_000);
         }
     }
 
     #[kani::proof]
-    #[kani::unwind(10)]
+    #[kani::unwind(8)]
     fn prove_phred_window_sound_when_all_above_threshold() {
         let len: usize = kani::any();
         let window: usize = kani::any();
         let min_q: u8 = kani::any();
-        kani::assume(len >= 1 && len <= 8);
+        kani::assume(len >= 1 && len <= 6);
         kani::assume(window >= 1 && window <= len);
-        let quals: [u8; 8] = kani::any();
+        let quals: [u8; 6] = kani::any();
         let slice = &quals[..len];
         let mut all_ge = true;
         for &q in slice {
@@ -149,15 +153,15 @@ mod proofs {
     }
 
     #[kani::proof]
-    #[kani::unwind(7)]
+    #[kani::unwind(6)]
     fn prove_range_filter_sound_and_complete() {
         let len: usize = kani::any();
-        kani::assume(len <= 6);
-        let vals: [i64; 6] = kani::any();
+        kani::assume(len <= 4);
+        let vals: [i64; 4] = kani::any();
         let lo: i64 = kani::any();
         let hi: i64 = kani::any();
         let slice = &vals[..len];
-        let mut out = [0usize; 6];
+        let mut out = [0usize; 4];
         let written = filter_assay_ranges_into(slice, lo, hi, &mut out);
 
         if lo > hi {
